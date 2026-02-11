@@ -17,3 +17,16 @@ def get_station_id(city_name):
         return stations_id
     except Exception as e:
         print(f"Connection error: {e}")
+
+def get_sensor_id(station_id, param_code):
+    url = f"https://api.gios.gov.pl/pjp-api/v1/rest/station/sensors/{station_id}"
+    try:
+        station_sensors_response=requests.get(url)
+        sensors_data=station_sensors_response.json()
+        #dobieramy sie do czujnikow
+        for sensor in sensors_data['Lista stanowisk pomiarowych dla podanej stacji']:
+            if sensor["Wskaźnik - kod"] == "PM10":
+                return sensor["Identyfikator stanowiska"]
+        return None
+    except Exception as e:
+        print(f"Connection error: {e}")
