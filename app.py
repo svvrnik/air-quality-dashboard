@@ -2,9 +2,58 @@ import pandas as pd
 import streamlit as st
 from data_loader import get_station_id,get_sensor_id,get_data
 
+def get_quality_status(value, dust_type):
+    if dust_type == "PM10":
+        if value <= 45:
+            return "BARDZO DOBRA", "#009900"
+        elif value <= 75:
+            return "DOBRA", "#66cc00"
+        elif value <= 100:
+            return "UMIARKOWANA", "#ffcc00"
+        elif value <= 125:
+            return "DOSTATECZNA", "#ff6600"
+        else:
+            return "ZŁA", "#cc0000"
+    elif dust_type == "PM2.5":
+        if value <= 15:
+            return "BARDZO DOBRA", "#009900"
+        elif value <= 25:
+            return "DOBRA", "#66cc00"
+        elif value <= 37.5:
+            return "UMIARKOWANA", "#ffcc00"
+        elif value <= 50:
+            return "DOSTATECZNA", "#ff6600"
+        else:
+            return "ZŁA", "#cc0000"
+    elif dust_type == "NO2":
+        if value <= 25:
+            return "BARDZO DOBRA", "#009900"
+        elif value <= 50:
+            return "DOBRA", "#66cc00"
+        elif value <= 100:
+            return "UMIARKOWANA", "#ffcc00"
+        elif value <= 120:
+            return "DOSTATECZNA", "#ff6600"
+        else:
+            return "ZŁA", "#cc0000"
+    elif dust_type == "SO2":
+        if value <= 40:
+            return "BARDZO DOBRA", "#009900"
+        elif value <= 50:
+            return "DOBRA", "#66cc00"
+        elif value <= 125:
+            return "UMIARKOWANA", "#ffcc00"
+        elif value <= 150:
+            return "DOSTATECZNA", "#ff6600"
+        else:
+            return "ZŁA", "#cc0000"
+
+
+st.set_page_config(page_title="Jakość powietrza",layout="centered")
+st.title("Jakość powietrza w poszczególnych miastach")
 city=st.text_input("Miasto, np. Kraków", )
 selected=st.selectbox("Wybierz rodzaj pyłu (do wykresu)",
-                      ("PM10","PM2.5"),width=200)
+                      ("PM10","PM2.5","NO2","SO2"),width=200)
 if st.button("Sprawdź jakość powietrza"):
     if city:
         ids=get_station_id(city)
@@ -29,10 +78,21 @@ if st.button("Sprawdź jakość powietrza"):
 
                 st.success(f"Połączono dane z {len(all_data_frames)} stacji!")
                 pivot_df = final_df.pivot_table(index='Data',columns='Stacja',values='Wartość')
-                st.write(f"Analiza dla pyłów {selected}")
+                average_sensor=final_df['Wartość'].mean()
+                status, color = get_quality_status(average_sensor,selected)
+                st.markdown("---")
+                html_code = f"""
+                                <div style="text-align: center; font-family: sans-serif;">
+                                    <p style="color: grey; margin-bottom: 5px;">Średnia jakość powietrza z okresu: {min(final_df['Data'])} - {max(final_df['Data'])} dla pyłków {selected}</p>
+                                    <h1 style="color: {color}; font-size: 4em; margin: 0;">{status}</h1>
+                                    <h3 style="color: {color}; margin-top: 0;">{round(average_sensor, 1)} µg/m³</h3>
+                                </div>
+                                """
+                st.markdown(html_code, unsafe_allow_html=True)
+                st.markdown("---")
                 st.line_chart(pivot_df)
             else:
-                st.warning(f"Znaleziono miasto, ale nie ma w nim aktywnych czujników {selected}")
+                st.warning(f"Znaleziono miasto, ale nie ma w nim aktywnych czujników {selected} (lub są manualne - dane niedostępne w API)")
         else:
             st.error("Nie znaleziono stacji w tym mieście")
     else:
