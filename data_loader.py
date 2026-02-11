@@ -3,14 +3,14 @@ import pandas as pd
 
 def get_station_id(city_name):
     try:
-        url = 'https://api.gios.gov.pl/pjp-api/v1/rest/station/findAll?size=500'
+        url = 'https://api.gios.gov.pl/pjp-api/v1/rest/station/findAll?size=1000'
         all_stations_response = requests.get(url)
         stations_data = all_stations_response.json()  # przetwarzamy dane na json
         # dobieramy się do listy stacji z json
         stations_list = stations_data["Lista stacji pomiarowych"]
         stations_id=[]
         for station in stations_list: #przeszukujemy wszystkie stacje
-            if station['Nazwa miasta'] and city_name.lower() == station['Nazwa miasta'].lower(): #czy nasze miasto sie zgadza?
+            if station['Nazwa miasta'] and city_name.strip().lower() == station['Nazwa miasta'].strip().lower(): #czy nasze miasto sie zgadza?
                 stations_id.append(station['Identyfikator stacji']) #jesli tak dopisz identyfikator
 
         return stations_id
