@@ -3,8 +3,7 @@ import streamlit as st
 from data_loader import get_station_id,get_sensor_id,get_data
 
 city=st.text_input("Miasto, np. Kraków", )
-st.button("Sprawdź jakość powietrza")
-if st.button:
+if st.button("Sprawdź jakość powietrza"):
     if city:
         ids=get_station_id(city)
         if ids:
