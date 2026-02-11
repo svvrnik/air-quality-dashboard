@@ -49,13 +49,14 @@ def get_quality_status(value, dust_type):
             return "ZŁA", "#cc0000"
 
 
-st.set_page_config(page_title="Jakość powietrza",layout="centered")
+st.set_page_config(page_title="Jakość powietrza",layout="wide")
 with st.sidebar:
     city=st.text_input("Miasto, np. Kraków", )
     selected=st.selectbox("Wybierz rodzaj pyłu (do wykresu)",
                       ("PM10","PM2.5","NO2","SO2"),width=200)
     button=st.button("Sprawdź jakość powietrza")
 st.title(f"Jakość powietrza w miejscowości {city}")
+st.markdown("---")
 if button:
     if city:
         ids=get_station_id(city)
@@ -77,22 +78,50 @@ if button:
                             break
             if all_data_frames:
                 final_df = pd.concat(all_data_frames,ignore_index=True)
-
                 st.success(f"Połączono dane z {len(all_data_frames)} stacji!")
+                col1, spacer, col2 = st.columns([1, 0.2, 2])
                 pivot_df = final_df.pivot_table(index='Data',columns='Stacja',values='Wartość')
                 average_sensor=final_df['Wartość'].mean()
                 status, color = get_quality_status(average_sensor,selected)
+                with col1:
+                    st.subheader("📊 Wynik")
+                    html_card = f"""
+                        <div style="
+                        background: linear-gradient(135deg, {color}44 0%, {color}11 100%);
+                        backdrop-filter: blur(10px);
+                        -webkit-backdrop-filter: blur(10px);
+                        border: 1px solid {color}55;
+                        padding: 30px;
+                        border-radius: 25px;
+                        text-align: center;
+                        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+                        margin: 10px 0;
+                        ">
+                        <h2 style="color: white; font-size: 40px; letter-spacing: 2px; padding-left:10px; text-align:center;">{status}</h2>
+                        <h1 style="color: {color}; font-size: 4rem; margin: 10px 0; font-weight: 800;">{round(average_sensor, 1)}</h1>
+                        <p style="color: #aaa; font-size: 1rem; margin: 0;">μg/m³ ({selected})</p>
+                        </div>
+                        """
+                    st.markdown(html_card, unsafe_allow_html=True)
+                    pass
+                with col2:
+                    st.subheader("📈 Wykres trendu")
+                    st.line_chart(pivot_df, height=350)
                 st.markdown("---")
-                html_code = f"""
-                                <div style="text-align: center; font-family: sans-serif;">
-                                    <p style="color: grey; margin-bottom: 5px;">Średnia jakość powietrza z okresu: {min(final_df['Data'])} - {max(final_df['Data'])} dla pyłków {selected}</p>
-                                    <h1 style="color: {color}; font-size: 4em; margin: 0;">{status}</h1>
-                                    <h3 style="color: {color}; margin-top: 0;">{round(average_sensor, 1)} µg/m³</h3>
-                                </div>
-                                """
-                st.markdown(html_code, unsafe_allow_html=True)
-                st.markdown("---")
-                st.line_chart(pivot_df)
+                pass
+                with st.expander("Zobacz szczegółowe dane pomiarowe:"):
+                    st.dataframe(final_df, use_container_width=True)
+#                html_code = f"""
+#                                <div style="text-align: center; font-family: sans-serif;">
+#                                    <p style="color: grey; margin-bottom: 5px;">Średnia jakość powietrza z okresu: {min(final_df['Data'])} - {max(final_df['Data'])} dla pyłków {selected}</p>
+#                                    <h1 style="color: {color}; font-size: 4em; margin: 0;">{status}</h1>
+#                                    <h3 style="color: {color}; margin-top: 0;">{round(average_sensor, 1)} µg/m³</h3>
+#                                </div>
+#                                """
+#                st.markdown(html_code, unsafe_allow_html=True)
+#                st.markdown("---")
+#                st.line_chart(pivot_df)
+#                stara wersja
             else:
                 st.warning(f"Znaleziono miasto, ale nie ma w nim aktywnych czujników {selected} (lub są manualne - dane niedostępne w API)")
         else:
