@@ -25,7 +25,7 @@ def get_sensor_id(station_id, param_code):
         sensors_data=station_sensors_response.json()
         #dobieramy sie do czujnikow
         for sensor in sensors_data['Lista stanowisk pomiarowych dla podanej stacji']:
-            if sensor["Wskaźnik - kod"] == "PM10":
+            if sensor["Wskaźnik - kod"] == param_code:
                 return sensor["Identyfikator stanowiska"]
         return None
     except Exception as e:
