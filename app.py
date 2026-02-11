@@ -10,12 +10,18 @@ if st.button("Sprawdź jakość powietrza"):
             all_data_frames=[]
             with st.spinner('Pobieram dane ze wszystkich stacji...'):
                 for station_id in ids:
-                    sensor_id = get_sensor_id(station_id, "PM10")
-                    if sensor_id:
+                    sensor_ids_list = get_sensor_id(station_id, "PM10")
+
+                    if not sensor_ids_list:
+                        continue
+                    data_collected_for_this_station = False
+                    for sensor_id in sensor_ids_list:
                         temp_df = get_data(sensor_id)
                         if temp_df is not None and not temp_df.empty:
-                            temp_df['Stacja'] = f"Stacja {station_id}"
+                            temp_df['Stacja']=f"Stacja {station_id}"
                             all_data_frames.append(temp_df)
+                            data_collected_for_this_station = True
+                            break
             if all_data_frames:
                 final_df = pd.concat(all_data_frames,ignore_index=True)
 
