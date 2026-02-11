@@ -32,8 +32,8 @@ def get_sensor_id(station_id, param_code):
         print(f"Connection error: {e}")
 
 
-def get_data(sensor_id):
-    url = f"https://api.gios.gov.pl/pjp-api/v1/rest/data/getData/{sensor_id}?size=60"
+def get_data(sensor_id,size):
+    url = f"https://api.gios.gov.pl/pjp-api/v1/rest/data/getData/{sensor_id}?size={size}"
     try:
         data_response = requests.get(url)
         data = data_response.json()

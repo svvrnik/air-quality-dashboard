@@ -48,15 +48,21 @@ def get_quality_status(value, dust_type):
         else:
             return "ZŁA", "#cc0000"
 
-
+size=25 #default
 st.set_page_config(page_title="Jakość powietrza",layout="wide")
 with st.sidebar:
+    st.title("Panel")
     city=st.text_input("Miasto, np. Kraków", )
     selected=st.selectbox("Wybierz rodzaj pyłu (do wykresu)",
                       ("PM10","PM2.5","NO2","SO2"),width=200)
+    time_option = st.selectbox("Zakres godzinowy danych",
+                               ("Ostatnie 24h","Ostatnie 48h","Ostatnie 72h"))
     button=st.button("Sprawdź jakość powietrza")
 st.title(f"Jakość powietrza w miejscowości {city}")
 st.markdown("---")
+if time_option=="Ostatnie 24h": size=25
+elif time_option=="Ostatnie 48h": size=49
+elif time_option=="Ostatnie 72h": size=73
 if button:
     if city:
         ids=get_station_id(city)
@@ -70,7 +76,7 @@ if button:
                         continue
                     data_collected_for_this_station = False
                     for sensor_id in sensor_ids_list:
-                        temp_df = get_data(sensor_id)
+                        temp_df = get_data(sensor_id,size)
                         if temp_df is not None and not temp_df.empty:
                             temp_df['Stacja']=f"Stacja {station_id}"
                             all_data_frames.append(temp_df)
@@ -105,12 +111,12 @@ if button:
                     st.markdown(html_card, unsafe_allow_html=True)
                     pass
                 with col2:
-                    st.subheader("📈 Wykres trendu")
+                    st.subheader(f"📈 Wykres trendu z ostatnich {size-1} godzin")
                     st.line_chart(pivot_df, height=350)
                 st.markdown("---")
                 pass
                 with st.expander("Zobacz szczegółowe dane pomiarowe:"):
-                    st.dataframe(final_df, use_container_width=True)
+                    st.dataframe(final_df, width='stretch')
 #                html_code = f"""
 #                                <div style="text-align: center; font-family: sans-serif;">
 #                                    <p style="color: grey; margin-bottom: 5px;">Średnia jakość powietrza z okresu: {min(final_df['Data'])} - {max(final_df['Data'])} dla pyłków {selected}</p>
