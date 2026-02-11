@@ -1,5 +1,5 @@
 import requests
-import pandas
+import pandas as pd
 
 def get_station_id(city_name):
     try:
@@ -28,5 +28,19 @@ def get_sensor_id(station_id, param_code):
             if sensor["Wskaźnik - kod"] == "PM10":
                 return sensor["Identyfikator stanowiska"]
         return None
+    except Exception as e:
+        print(f"Connection error: {e}")
+
+def get_data(sensor_id):
+    url=f"https://api.gios.gov.pl/pjp-api/v1/rest/data/getData/{sensor_id}?size=60"
+    try:
+        data_response=requests.get(url)
+        data=data_response.json()
+        #pobrane dane pomiarowe z czujnika / tworzymy tabele
+        data_frame=pd.DataFrame(data['Lista danych pomiarowych'])
+        data_frame['Data']=pd.to_datetime(data_frame['Data'])
+        data_frame=data_frame.dropna()
+        data_frame=data_frame.sort_values('Data')
+        return data_frame
     except Exception as e:
         print(f"Connection error: {e}")
