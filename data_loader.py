@@ -23,23 +23,30 @@ def get_sensor_id(station_id, param_code):
         station_sensors_response=requests.get(url)
         sensors_data=station_sensors_response.json()
         #dobieramy sie do czujnikow
+        found_ids=[]
         for sensor in sensors_data['Lista stanowisk pomiarowych dla podanej stacji']:
             if sensor["Wskaźnik - kod"] == param_code:
-                return sensor["Identyfikator stanowiska"]
-        return None
+                found_ids.append(sensor["Identyfikator stanowiska"])
+        return found_ids
     except Exception as e:
         print(f"Connection error: {e}")
 
+
 def get_data(sensor_id):
-    url=f"https://api.gios.gov.pl/pjp-api/v1/rest/data/getData/{sensor_id}?size=60"
+    url = f"https://api.gios.gov.pl/pjp-api/v1/rest/data/getData/{sensor_id}?size=60"
     try:
-        data_response=requests.get(url)
-        data=data_response.json()
-        #pobrane dane pomiarowe z czujnika / tworzymy tabele
-        data_frame=pd.DataFrame(data['Lista danych pomiarowych'])
-        data_frame['Data']=pd.to_datetime(data_frame['Data'])
-        data_frame=data_frame.dropna()
-        data_frame=data_frame.sort_values('Data')
+        data_response = requests.get(url)
+        data = data_response.json()
+
+        if 'Lista danych pomiarowych' not in data:
+            return None
+
+        # pobrane dane pomiarowe z czujnika / tworzymy tabele
+        data_frame = pd.DataFrame(data['Lista danych pomiarowych'])
+        data_frame['Data'] = pd.to_datetime(data_frame['Data'])
+        data_frame = data_frame.dropna()
+        data_frame = data_frame.sort_values('Data')
         return data_frame
     except Exception as e:
         print(f"Connection error: {e}")
+        return None
