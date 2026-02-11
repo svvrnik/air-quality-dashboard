@@ -50,11 +50,13 @@ def get_quality_status(value, dust_type):
 
 
 st.set_page_config(page_title="Jakość powietrza",layout="centered")
-st.title("Jakość powietrza w poszczególnych miastach")
-city=st.text_input("Miasto, np. Kraków", )
-selected=st.selectbox("Wybierz rodzaj pyłu (do wykresu)",
+with st.sidebar:
+    city=st.text_input("Miasto, np. Kraków", )
+    selected=st.selectbox("Wybierz rodzaj pyłu (do wykresu)",
                       ("PM10","PM2.5","NO2","SO2"),width=200)
-if st.button("Sprawdź jakość powietrza"):
+    button=st.button("Sprawdź jakość powietrza")
+st.title(f"Jakość powietrza w miejscowości {city}")
+if button:
     if city:
         ids=get_station_id(city)
         if ids:
