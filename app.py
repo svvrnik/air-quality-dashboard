@@ -52,7 +52,7 @@ size=25 #default
 st.set_page_config(page_title="Jakość powietrza",layout="wide")
 with st.sidebar:
     st.title("Panel")
-    city=st.text_input("Miasto, np. Kraków", )
+    city=st.text_input("Miasto, np. Kraków" )
     selected=st.selectbox("Wybierz rodzaj pyłu (do wykresu)",
                       ("PM10","PM2.5","NO2","SO2"),width=200)
     time_option = st.selectbox("Zakres godzinowy danych",
@@ -134,3 +134,21 @@ if button:
             st.error("Nie znaleziono stacji w tym mieście")
     else:
         st.info("Proszę wpisać nazwę miasta")
+else:
+    st.markdown("""
+        <div style="
+            text-align: center; 
+            margin-top: 50px; 
+            padding: 40px; 
+            border: 2px dashed #444; 
+            border-radius: 20px;
+            background-color: #262730;
+        ">
+            <h2 style="color: white; margin-top: 10px;">Witaj w Panelu Jakości Powietrza!</h2>
+            <p style="color: #aaa; font-size: 18px;">
+                Twoje centrum monitoringu smogu w Polsce.<br>
+                Aby rozpocząć, wpisz nazwę miasta w menu po lewej i kliknij 
+                <span style="color: #ff4b4b; font-weight: bold;">"Sprawdź jakość powietrza"</span>.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
