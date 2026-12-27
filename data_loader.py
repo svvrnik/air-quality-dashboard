@@ -4,6 +4,14 @@ import pandas as pd
 class GiosApiError(Exception):
     pass
 
+def get_json(url):
+    try:
+        response = requests.get(url, timeout=(3,10))
+        response.raise_for_status()
+        return response.json()
+    except Exception as e:
+        raise GiosApiError(f"Failed to retrieve data from GIOŚ API: {e}")
+
 def get_station_id(city_name):
     try:
         url = 'https://api.gios.gov.pl/pjp-api/v1/rest/station/findAll?size=1000'
