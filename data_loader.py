@@ -1,6 +1,8 @@
 import requests
 import pandas as pd
 
+BASE_URL = "https://api.gios.gov.pl/pjp-api/v1/rest"
+
 class GiosApiError(Exception):
     pass
 
@@ -13,20 +15,25 @@ def get_json(url):
         raise GiosApiError(f"Failed to retrieve data from GIOŚ API: {e}")
 
 def get_station_id(city_name):
-    try:
-        url = 'https://api.gios.gov.pl/pjp-api/v1/rest/station/findAll?size=1000'
-        all_stations_response = requests.get(url)
-        stations_data = all_stations_response.json()  # przetwarzamy dane na json
-        # dobieramy się do listy stacji z json
-        stations_list = stations_data["Lista stacji pomiarowych"]
-        stations_id=[]
-        for station in stations_list: #przeszukujemy wszystkie stacje
-            if station['Nazwa miasta'] and city_name.strip().lower() == station['Nazwa miasta'].strip().lower(): #czy nasze miasto sie zgadza?
-                stations_id.append(station['Identyfikator stacji']) #jesli tak dopisz identyfikator
+    if not city_name or not city_name.strip():
+        return []
+    url = f'{BASE_URL}/station/findAll?size=1000'
+    stations_data = get_json(url)  # process data to json
 
-        return stations_id
-    except Exception as e:
-        print(f"Connection error: {e}")
+    # get station lists from json
+    stations_list = stations_data.get("Lista stacji pomiarowych")
+
+    if not isinstance(stations_list, list):
+        raise GiosApiError("Invalid stations response from GIOŚ API")
+
+    stations_id=[]
+
+    for station in stations_list: #search all stations
+        station_city = station.get("Nazwa miasta")
+        if station_city and city_name.strip().lower() == station_city.strip().lower(): #is our city equal?
+            stations_id.append(station['Identyfikator stacji']) #if true append id
+
+    return stations_id
 
 def get_sensor_id(station_id, param_code):
     url = f"https://api.gios.gov.pl/pjp-api/v1/rest/station/sensors/{station_id}"
