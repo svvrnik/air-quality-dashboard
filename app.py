@@ -1,6 +1,6 @@
 import pandas as pd
 import streamlit as st
-from data_loader import get_station_id,get_sensor_id,get_data
+from data_loader import get_station_id,get_sensor_id,get_data,GiosApiError
 
 def get_quality_status(value, dust_type):
     if pd.isna(value):
@@ -42,7 +42,10 @@ def get_quality_status(value, dust_type):
     return "ZŁA", "#cc0000"
 
 size=25 #default
+# App config
 st.set_page_config(page_title="Jakość powietrza",layout="wide")
+
+# Sidebar
 with st.sidebar:
     st.title("Panel")
     city=st.text_input("Miasto, np. Kraków" )
@@ -51,37 +54,68 @@ with st.sidebar:
     time_option = st.selectbox("Zakres godzinowy danych",
                                ("Ostatnie 24h","Ostatnie 48h","Ostatnie 72h"))
     button=st.button("Sprawdź jakość powietrza")
+
 st.title(f"Jakość powietrza w miejscowości {city}")
 st.markdown("---")
+
+
 if time_option=="Ostatnie 24h": size=25
 elif time_option=="Ostatnie 48h": size=49
 elif time_option=="Ostatnie 72h": size=73
 if button:
-    if city:
-        ids=get_station_id(city)
-        if ids:
+    if not city.strip():
+        st.info("Proszę wpisać nazwę miasta.")
+    else:
+        #Find stations in selected city
+        try:
+            ids=get_station_id(city)
+        except GiosApiError as e:
+            st.error(f"Could not retrieve stations: {e}")
+            st.stop()
+        if not ids:
+            st.error("Nie znaleziono stacji w tym mieście")
+        else:
+
             all_data_frames=[]
+            station_errors = []
+
+            #Collect measurements from available stations
             with st.spinner('Pobieram dane ze wszystkich stacji...'):
                 for station_id in ids:
-                    sensor_ids_list = get_sensor_id(station_id, selected)
-
+                    try:
+                        sensor_ids_list = get_sensor_id(station_id, selected)
+                    except GiosApiError as e:
+                        station_errors.append(f"Station {station_id}: {e}")
+                        continue
                     if not sensor_ids_list:
                         continue
-                    data_collected_for_this_station = False
+
+                    #Try available sensors until usable data is found
                     for sensor_id in sensor_ids_list:
-                        temp_df = get_data(sensor_id,size)
+                        try:
+                            temp_df = get_data(sensor_id,size)
+                        except GiosApiError as e:
+                            station_errors.append(f"Sensor {sensor_id}: {e}")
+                            continue
                         if temp_df is not None and not temp_df.empty:
                             temp_df['Stacja']=f"Stacja {station_id}"
                             all_data_frames.append(temp_df)
-                            data_collected_for_this_station = True
                             break
-            if all_data_frames:
+            if station_errors:
+                st.warning(f"Some measurements could not be retrieved from {len(station_errors)} sources.")
+            if not all_data_frames:
+                st.warning(f"Nie znaleziono dostępnych pomiarów dla {selected} w wybranym mieście.")
+            else:
+                #Combine measurements from all stations
                 final_df = pd.concat(all_data_frames,ignore_index=True)
                 st.success(f"Połączono dane z {len(all_data_frames)} stacji!")
                 col1, spacer, col2 = st.columns([1, 0.2, 2])
                 pivot_df = final_df.pivot_table(index='Data',columns='Stacja',values='Wartość')
-                average_sensor=final_df['Wartość'].mean()
+                station_averages = final_df.groupby("Stacja")["Wartość"].mean()
+                average_sensor= station_averages.mean()
                 status, color = get_quality_status(average_sensor,selected)
+                station_summary = station_averages.round(1).reset_index()
+                station_summary.columns = ["Stacja", "Średnie stężenie (µg/m³)"]
                 with col1:
                     st.subheader("📊 Wynik")
                     html_card = f"""
@@ -102,31 +136,14 @@ if button:
                         </div>
                         """
                     st.markdown(html_card, unsafe_allow_html=True)
-                    pass
                 with col2:
                     st.subheader(f"📈 Wykres trendu z ostatnich {size-1} godzin")
                     st.line_chart(pivot_df, height=350)
                 st.markdown("---")
-                pass
+                st.subheader("Średnie stężenie według stacji")
+                st.dataframe(station_summary, hide_index=True, width="stretch")
                 with st.expander("Zobacz szczegółowe dane pomiarowe:"):
                     st.dataframe(final_df, width='stretch')
-#                html_code = f"""
-#                                <div style="text-align: center; font-family: sans-serif;">
-#                                    <p style="color: grey; margin-bottom: 5px;">Średnia jakość powietrza z okresu: {min(final_df['Data'])} - {max(final_df['Data'])} dla pyłków {selected}</p>
-#                                    <h1 style="color: {color}; font-size: 4em; margin: 0;">{status}</h1>
-#                                    <h3 style="color: {color}; margin-top: 0;">{round(average_sensor, 1)} µg/m³</h3>
-#                                </div>
-#                                """
-#                st.markdown(html_code, unsafe_allow_html=True)
-#                st.markdown("---")
-#                st.line_chart(pivot_df)
-#                stara wersja
-            else:
-                st.warning(f"Znaleziono miasto, ale nie ma w nim aktywnych czujników {selected} (lub są manualne - dane niedostępne w API)")
-        else:
-            st.error("Nie znaleziono stacji w tym mieście")
-    else:
-        st.info("Proszę wpisać nazwę miasta")
 else:
     st.markdown("""
         <div style="
