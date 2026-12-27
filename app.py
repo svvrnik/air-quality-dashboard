@@ -3,50 +3,43 @@ import streamlit as st
 from data_loader import get_station_id,get_sensor_id,get_data
 
 def get_quality_status(value, dust_type):
-    if dust_type == "PM10":
-        if value <= 45:
-            return "BARDZO DOBRA", "#009900"
-        elif value <= 75:
-            return "DOBRA", "#66cc00"
-        elif value <= 100:
-            return "UMIARKOWANA", "#ffcc00"
-        elif value <= 125:
-            return "DOSTATECZNA", "#ff6600"
-        else:
-            return "ZŁA", "#cc0000"
-    elif dust_type == "PM2.5":
-        if value <= 15:
-            return "BARDZO DOBRA", "#009900"
-        elif value <= 25:
-            return "DOBRA", "#66cc00"
-        elif value <= 37.5:
-            return "UMIARKOWANA", "#ffcc00"
-        elif value <= 50:
-            return "DOSTATECZNA", "#ff6600"
-        else:
-            return "ZŁA", "#cc0000"
-    elif dust_type == "NO2":
-        if value <= 25:
-            return "BARDZO DOBRA", "#009900"
-        elif value <= 50:
-            return "DOBRA", "#66cc00"
-        elif value <= 100:
-            return "UMIARKOWANA", "#ffcc00"
-        elif value <= 120:
-            return "DOSTATECZNA", "#ff6600"
-        else:
-            return "ZŁA", "#cc0000"
-    elif dust_type == "SO2":
-        if value <= 40:
-            return "BARDZO DOBRA", "#009900"
-        elif value <= 50:
-            return "DOBRA", "#66cc00"
-        elif value <= 125:
-            return "UMIARKOWANA", "#ffcc00"
-        elif value <= 150:
-            return "DOSTATECZNA", "#ff6600"
-        else:
-            return "ZŁA", "#cc0000"
+    if pd.isna(value):
+        return "BRAK DANYCH", "#808080"
+    thresholds = {
+        "PM10": [
+            (45, "BARDZO DOBRA", "#009900"),
+            (75, "DOBRA", "#66cc00"),
+            (100, "UMIARKOWANA", "#ffcc00"),
+            (125, "DOSTATECZNA", "#ff6600"),
+        ],
+        "PM2.5": [
+            (15, "BARDZO DOBRA", "#009900"),
+            (25, "DOBRA", "#66cc00"),
+            (37.5, "UMIARKOWANA", "#ffcc00"),
+            (50, "DOSTATECZNA", "#ff6600"),
+        ],
+        "NO2": [
+            (25, "BARDZO DOBRA", "#009900"),
+            (50, "DOBRA", "#66cc00"),
+            (100, "UMIARKOWANA", "#ffcc00"),
+            (120, "DOSTATECZNA", "#ff6600"),
+        ],
+        "SO2": [
+            (40, "BARDZO DOBRA", "#009900"),
+            (50, "DOBRA", "#66cc00"),
+            (125, "UMIARKOWANA", "#ffcc00"),
+            (150, "DOSTATECZNA", "#ff6600"),
+        ]
+    }
+
+    if dust_type not in thresholds:
+        raise ValueError(f"Unsupported measurement type: {dust_type}")
+
+    for limit, status, color in thresholds[dust_type]:
+        if value <= limit:
+            return status, color
+
+    return "ZŁA", "#cc0000"
 
 size=25 #default
 st.set_page_config(page_title="Jakość powietrza",layout="wide")
