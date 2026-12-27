@@ -1,6 +1,9 @@
 import requests
 import pandas as pd
 
+class GiosApiError(Exception):
+    pass
+
 def get_station_id(city_name):
     try:
         url = 'https://api.gios.gov.pl/pjp-api/v1/rest/station/findAll?size=1000'
