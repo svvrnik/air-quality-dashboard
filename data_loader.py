@@ -36,35 +36,54 @@ def get_station_id(city_name):
     return stations_id
 
 def get_sensor_id(station_id, param_code):
-    url = f"https://api.gios.gov.pl/pjp-api/v1/rest/station/sensors/{station_id}"
-    try:
-        station_sensors_response=requests.get(url)
-        sensors_data=station_sensors_response.json()
-        #dobieramy sie do czujnikow
-        found_ids=[]
-        for sensor in sensors_data['Lista stanowisk pomiarowych dla podanej stacji']:
-            if sensor["Wskaźnik - kod"] == param_code:
-                found_ids.append(sensor["Identyfikator stanowiska"])
-        return found_ids
-    except Exception as e:
-        print(f"Connection error: {e}")
+    url = f"{BASE_URL}/station/sensors/{station_id}"
+    sensors_data = get_json(url)
+
+    sensors_list = sensors_data.get("Lista stanowisk pomiarowych dla podanej stacji")
+
+    if not isinstance(sensors_list, list):
+        raise GiosApiError("Invalid sensors response from GIOŚ API")
+
+    found_ids = []
+
+    for sensor in sensors_list:
+        if sensor.get("Wskaźnik - kod") == param_code:
+            sensor_id = sensor.get("Identyfikator stanowiska")
+            if sensor_id is not None:
+                found_ids.append(sensor_id)
+
+    return found_ids
 
 
-def get_data(sensor_id,size):
-    url = f"https://api.gios.gov.pl/pjp-api/v1/rest/data/getData/{sensor_id}?size={size}"
-    try:
-        data_response = requests.get(url)
-        data = data_response.json()
+def get_data(sensor_id, size):
+    if size <= 0:
+        raise ValueError("Size must be greater than zero")
 
-        if 'Lista danych pomiarowych' not in data:
-            return None
+    url = f"{BASE_URL}/data/getData/{sensor_id}?size={size}"
+    data = get_json(url)
 
-        # pobrane dane pomiarowe z czujnika / tworzymy tabele
-        data_frame = pd.DataFrame(data['Lista danych pomiarowych'])
-        data_frame['Data'] = pd.to_datetime(data_frame['Data'])
-        data_frame = data_frame.dropna()
-        data_frame = data_frame.sort_values('Data')
-        return data_frame
-    except Exception as e:
-        print(f"Connection error: {e}")
-        return None
+    measurements = data.get("Lista danych pomiarowych", [])
+
+    if not isinstance(measurements, list):
+        raise GiosApiError("Invalid measurement response from GIOŚ API")
+
+    if not measurements:
+        return pd.DataFrame(columns=["Data", "Wartość"])
+
+    #create table from data from sensors
+    data_frame = pd.DataFrame(measurements)
+
+    required_columns = {"Data", "Wartość"}
+
+    if not required_columns.issubset(data_frame.columns):
+        raise GiosApiError("Missing required columns in measurement data")
+
+    data_frame["Data"] = pd.to_datetime(data_frame["Data"],errors="coerce")
+
+    data_frame["Wartość"] = pd.to_numeric(data_frame["Wartość"],errors="coerce")
+
+    data_frame = data_frame.dropna(subset=["Data", "Wartość"])
+
+    data_frame = data_frame.sort_values("Data")
+
+    return data_frame.reset_index(drop=True)
